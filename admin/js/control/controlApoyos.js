@@ -108,14 +108,15 @@ async function deleteApoyos(id, level) {
     fetch(`${apiUrlApoyos}/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'No se pudo eliminar el apoyo');
             loadApoyos(level, '#apoyosNivel' + level);
             window.tecToast('Apoyo eliminado');
         })
         .catch(error => {
             console.error('Error deleting apoyos:', error);
-            window.tecToast('No se pudo eliminar el apoyo', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el apoyo', 'error');
         });
 }
 
@@ -132,8 +133,9 @@ async function editApoyos(id, currentName, currentPercentage, level) {
         },
         body: JSON.stringify({ porcentaje: valores.porcentaje }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || 'No se pudo actualizar el apoyo');
             loadApoyos(level, '#apoyosNivel' + level);
             window.tecToast('Apoyo actualizado');
         })
