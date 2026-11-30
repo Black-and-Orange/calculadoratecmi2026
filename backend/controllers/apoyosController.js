@@ -33,11 +33,30 @@ const getApoyoById = (req, res) => {
     });
 };
 
+// Valida que el porcentaje sea un número real entre 0 y 100. Evita que un
+// campo vacío llegue a la BD (antes: 500 "Incorrect decimal value" o filas
+// basura en 0.00). Devuelve el número ya parseado, o null si es inválido.
+const porcentajeValido = (v) => {
+    const s = typeof v === 'string' ? v.trim() : v;
+    if (s === '' || s === null || s === undefined) return null;
+    const n = parseFloat(s);
+    if (Number.isNaN(n) || n < 0 || n > 100) return null;
+    return n;
+};
+
 const createApoyoWithNivel = (req, res) => {
     const { porcentaje, nivel_id } = req.body;
 
+    const pct = porcentajeValido(porcentaje);
+    if (pct === null) {
+        return res.status(400).json({ error: 'El porcentaje es obligatorio y debe ser un número entre 0 y 100.' });
+    }
+    if (!nivel_id) {
+        return res.status(400).json({ error: 'Falta el nivel.' });
+    }
+
     // Crea el apoyo
-    apoyosModel.createApoyo({ porcentaje }, (err, result) => {
+    apoyosModel.createApoyo({ porcentaje: pct }, (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
 
         const apoyo_id = result.insertId;
@@ -53,6 +72,15 @@ const createApoyoWithNivel = (req, res) => {
 const updateApoyoWithNivel = (req, res) => {
     const id = req.params.id;
     const updates = req.body;
+
+    // Si viene porcentaje, debe ser válido (mismo criterio que al crear).
+    if (updates.porcentaje !== undefined) {
+        const pct = porcentajeValido(updates.porcentaje);
+        if (pct === null) {
+            return res.status(400).json({ error: 'El porcentaje debe ser un número entre 0 y 100.' });
+        }
+        updates.porcentaje = pct;
+    }
 
     // Filtrar solo los campos permitidos para la actualización
     const allowedApoyoUpdates = ['porcentaje'];

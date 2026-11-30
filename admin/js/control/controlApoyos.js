@@ -61,6 +61,12 @@ $(document).ready(function () {
         if (!nivelMatch) return;
         const level = parseInt(nivelMatch[1]);
         const porcentaje = $(`#apoyosNivel${level}Porcentaje`).val();
+        // Guarda contra campo vacío / no encontrado (evita mandar un POST vacío
+        // que el backend rechazaría y que antes salía como "creado" en falso).
+        if (porcentaje === undefined || String(porcentaje).trim() === '') {
+            window.tecToast('Captura un porcentaje válido', 'error');
+            return;
+        }
         createApoyos(level, porcentaje, function () {
             $(`#apoyosNivel${level}Porcentaje`).val('');
             loadApoyos(level, '#apoyosNivel' + level);
@@ -76,14 +82,17 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ porcentaje: percentage, nivel_id: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                // Solo es éxito si la respuesta fue OK; si no, mostrar el error real
+                // del backend (antes se mostraba "Apoyo creado" aunque fallara).
+                if (!response.ok) throw new Error(data.error || 'No se pudo crear el apoyo');
                 window.tecToast('Apoyo creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating apoyos:', error);
-                window.tecToast('No se pudo crear el apoyo', 'error');
+                window.tecToast(error.message || 'No se pudo crear el apoyo', 'error');
             });
     }
 });
