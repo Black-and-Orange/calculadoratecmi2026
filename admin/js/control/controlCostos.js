@@ -7,7 +7,7 @@ function loadCostos(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlCostos}/nivel/${level}`)
+    fetch(`${apiUrlCostos}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -67,6 +67,7 @@ $(document).ready(function () {
         createCosto(level, clave, costo, function () {
             $(`#costomateriasNivel${level}Clave`).val('');
             $(`#costomateriasNivel${level}Costo`).val('');
+            $(`#modalCrearcostomateriasNivel${level}`).modal('hide');
             loadCostos(level, '#costomateriasNivel' + level);
         });
     });
@@ -90,14 +91,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify(requestData),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el costo');
                 window.tecToast('Costo creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creando costo de materia:', error);
-                window.tecToast('No se pudo crear el costo', 'error');
+                window.tecToast(error.message || 'No se pudo crear el costo', 'error');
             });
     }
 });
@@ -109,14 +111,15 @@ async function deleteCosto(id, level) {
     fetch(`${apiUrlCostos}/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el costo');
             loadCostos(level, '#costomateriasNivel' + level);
             window.tecToast('Costo eliminado');
         })
         .catch(error => {
             console.error('Error eliminando costo de materia:', error);
-            window.tecToast('No se pudo eliminar el costo', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el costo', 'error');
         });
 }
 
@@ -134,14 +137,15 @@ async function editCosto(id, currentClave, currentCosto, level) {
         },
         body: JSON.stringify({ clave: valores.clave, costo: valores.costo }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el costo');
             loadCostos(level, '#costomateriasNivel' + level);
             window.tecToast('Costo actualizado');
         })
         .catch(error => {
             console.error('Error editando costo de materia:', error);
-            window.tecToast('No se pudo actualizar el costo', 'error');
+            window.tecToast(error.message || 'No se pudo actualizar el costo', 'error');
         });
 }
 

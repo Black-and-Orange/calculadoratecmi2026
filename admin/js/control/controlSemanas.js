@@ -7,7 +7,7 @@ function loadSemanas(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlSemanas}/nivel/${level}`)
+    fetch(`${apiUrlSemanas}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -76,6 +76,7 @@ $(document).ready(function () {
         
         createSemanas(level, numeroSemanas, function () {
             $(`#semanasNivel${level}Semanas`).val('');
+            $(`#modalCrearsemanasNivel${level}`).modal('hide');
             loadSemanas(level, '#semanasNivel' + level);
         });
     });

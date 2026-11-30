@@ -7,7 +7,7 @@ function loadCertificados(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlCertificados}/nivel/${level}`)
+    fetch(`${apiUrlCertificados}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -63,6 +63,7 @@ $(document).ready(function () {
         const numeroCertificados = $(`#certificadosNivel${level}Certificados`).val();
         createCertificados(level, numeroCertificados, function () {
             $(`#certificadosNivel${level}Certificados`).val('');
+            $(`#modalCrearcertificadosNivel${level}`).modal('hide');
             loadCertificados(level, '#certificadosNivel' + level);
         });
     });
@@ -76,14 +77,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ num_certificados: numeroCertificados, nivel_id: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron crear los certificados');
                 window.tecToast('Certificados creados');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating certificados:', error);
-                window.tecToast('No se pudieron crear los certificados', 'error');
+                window.tecToast(error.message || 'No se pudieron crear los certificados', 'error');
             });
     }
 });

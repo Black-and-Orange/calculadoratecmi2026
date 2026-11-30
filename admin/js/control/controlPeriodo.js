@@ -5,7 +5,7 @@ function loadPeriodo(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/periodo/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/periodo/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -49,15 +49,16 @@ async function deletePeriodo(id, nivelId) {
     fetch(`${API_BASE_URL}/periodo/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el período');
             $(`#periodoNivel${nivelId}`).empty();
             loadPeriodo(nivelId, `#periodoNivel${nivelId}`);
             window.tecToast('Período eliminado');
         })
         .catch(error => {
             console.error('Error deleting período:', error);
-            window.tecToast('No se pudo eliminar el período', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el período', 'error');
         });
 }
 window.deletePeriodo = deletePeriodo;
@@ -82,15 +83,16 @@ function editPeriodo(id, nivelId) {
                     id_nivel: nivelId
                 })
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el período');
                     $(`#periodoNivel${nivelId}`).empty();
                     loadPeriodo(nivelId, `#periodoNivel${nivelId}`);
                     window.tecToast('Período actualizado');
                 })
                 .catch(error => {
                     console.error('Error editing período:', error);
-                    window.tecToast('No se pudo actualizar el período', 'error');
+                    window.tecToast(error.message || 'No se pudo actualizar el período', 'error');
                 });
         })
         .catch(error => console.error('Error fetching período:', error));
@@ -279,6 +281,7 @@ $(document).ready(function () {
             const codigo = $(codigoId).val();
             createPeriodo(nivelId, nombre, codigo, function () {
                 $(formId)[0].reset();
+                $(`#modalCrearperiodoNivel${nivelId}`).modal('hide');
                 loadPeriodo(nivelId, '#periodoNivel' + nivelId);
             });
         });

@@ -7,7 +7,7 @@ function loadIngles(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlIngles}/nivel/${level}`)
+    fetch(`${apiUrlIngles}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -64,6 +64,7 @@ $(document).ready(function () {
         const numeroIngles = $(`#inglesNivel${level}Ingles`).val();
         createIngles(level, numeroIngles, function () {
             $(`#inglesNivel${level}Ingles`).val('');
+            $(`#modalCrearinglesNivel${level}`).modal('hide');
             loadIngles(level, '#inglesNivel' + level);
         });
     });
@@ -86,14 +87,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ num_ingles: numeroIngles, nivel_id: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron crear los certificados de inglés');
                 window.tecToast('Certificados de inglés creados');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating ingles:', error);
-                window.tecToast('No se pudieron crear los certificados de inglés', 'error');
+                window.tecToast(error.message || 'No se pudieron crear los certificados de inglés', 'error');
             });
     }
 });
@@ -105,14 +107,15 @@ async function deleteIngles(id, level) {
     fetch(`${apiUrlIngles}/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron eliminar los certificados de inglés');
             loadIngles(level, '#inglesNivel' + level);
             window.tecToast('Certificados de inglés eliminados');
         })
         .catch(error => {
             console.error('Error deleting ingles:', error);
-            window.tecToast('No se pudieron eliminar los certificados de inglés', 'error');
+            window.tecToast(error.message || 'No se pudieron eliminar los certificados de inglés', 'error');
         });
 }
 
@@ -129,14 +132,15 @@ async function editIngles(id, currentNumero, level) {
         },
         body: JSON.stringify({ num_ingles: valores.numero }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron actualizar los certificados de inglés');
             loadIngles(level, '#inglesNivel' + level);
             window.tecToast('Certificados de inglés actualizados');
         })
         .catch(error => {
             console.error('Error editing ingles:', error);
-            window.tecToast('No se pudieron actualizar los certificados de inglés', 'error');
+            window.tecToast(error.message || 'No se pudieron actualizar los certificados de inglés', 'error');
         });
 }
 

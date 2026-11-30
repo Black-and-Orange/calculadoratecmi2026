@@ -7,7 +7,7 @@ function loadCampus(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlCampus}/nivel/${level}`)
+    fetch(`${apiUrlCampus}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -72,6 +72,7 @@ $(document).ready(function () {
         createCampus(level, name, category, function () {
             $(`#campusNivel${level}Name`).val('');
             $(`#campusNivel${level}Category`).val('');
+            $(`#modalCrearcampusNivel${level}`).modal('hide');
             loadCampus(level, '#campusNivel' + level);
         });
     });
@@ -85,14 +86,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ nombre: name, categoria_coleg: category, nivel_id: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el campus');
                 window.tecToast('Campus creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating campus:', error);
-                window.tecToast('No se pudo crear el campus', 'error');
+                window.tecToast(error.message || 'No se pudo crear el campus', 'error');
             });
     }
 });

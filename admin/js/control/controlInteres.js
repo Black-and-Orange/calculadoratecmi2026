@@ -5,7 +5,7 @@ function loadInteres(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/intereses/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/intereses/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -46,15 +46,16 @@ async function deleteInteres(id, nivelId) {
     fetch(`${API_BASE_URL}/intereses/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el interés');
             $(`#interesNivel${nivelId}`).empty();
             loadInteres(nivelId, `#interesNivel${nivelId}`);
             window.tecToast('Interés eliminado');
         })
         .catch(error => {
             console.error('Error deleting interés:', error);
-            window.tecToast('No se pudo eliminar el interés', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el interés', 'error');
         });
 }
 window.deleteInteres = deleteInteres;
@@ -74,15 +75,16 @@ function editInteres(id, nivelId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ interes: parseFloat(valores.interes), nivel_id: nivelId })
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el interés');
                     $(`#interesNivel${nivelId}`).empty();
                     loadInteres(nivelId, `#interesNivel${nivelId}`);
                     window.tecToast('Interés actualizado');
                 })
                 .catch(error => {
                     console.error('Error editing interés:', error);
-                    window.tecToast('No se pudo actualizar el interés', 'error');
+                    window.tecToast(error.message || 'No se pudo actualizar el interés', 'error');
                 });
         })
         .catch(error => console.error('Error fetching interés:', error));
@@ -96,14 +98,15 @@ function createInteres(nivelId, interes, callback) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ interes: parseFloat(interes), nivel_id: nivelId })
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el interés');
             window.tecToast('Interés creado');
             callback();
         })
         .catch(error => {
             console.error('Error creating interés:', error);
-            window.tecToast('No se pudo crear el interés', 'error');
+            window.tecToast(error.message || 'No se pudo crear el interés', 'error');
         });
 }
 window.createInteres = createInteres;
@@ -137,6 +140,7 @@ $(document).ready(function () {
         const porcentaje = $(`#interesNivel${nivelId}Porcentaje`).val();
         createInteres(nivelId, porcentaje, function () {
             $(this)[0].reset();
+            $(`#modalCrearinteresNivel${nivelId}`).modal('hide');
             loadInteres(nivelId, '#interesNivel' + nivelId);
         }.bind(this));
     });

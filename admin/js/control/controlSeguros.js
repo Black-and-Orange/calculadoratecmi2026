@@ -7,7 +7,7 @@ function loadSeguros(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlSeguros}/nivel/${level}/todos`)
+    fetch(`${apiUrlSeguros}/nivel/${level}/todos`, { cache: 'no-store' })
         .then(response => {
             if (!response.ok) {
                 throw new Error(`Error en la petición: ${response.status} ${response.statusText}`);
@@ -238,6 +238,7 @@ $(document).ready(function () {
             $(`#segurosNivel${level}Nombre`).val('');
             $(`#segurosNivel${level}Valor`).val('');
             $(`#segurosNivel${level}Estado`).prop('checked', true);
+            $(`#modalCrearsegurosNivel${level}`).modal('hide');
             loadSeguros(level, '#segurosNivel' + level);
         });
     });

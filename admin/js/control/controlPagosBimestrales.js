@@ -5,7 +5,7 @@ function loadPagosBimestrales(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/pagos-bimestrales/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/pagos-bimestrales/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -93,15 +93,16 @@ async function deletePagoBimestral(id, nivelId) {
     fetch(`${API_BASE_URL}/pagos-bimestrales/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el pago bimestral');
             $(`#pagosbimestralesNivel${nivelId}`).empty();
             loadPagosBimestrales(nivelId, `#pagosbimestralesNivel${nivelId}`);
             window.tecToast('Pago bimestral eliminado');
         })
         .catch(error => {
             console.error('Error deleting pago bimestral:', error);
-            window.tecToast('No se pudo eliminar el pago bimestral', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el pago bimestral', 'error');
         });
 }
 window.deletePagoBimestral = deletePagoBimestral;
@@ -138,15 +139,16 @@ function editPagoBimestral(id, nivelId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(actualizado)
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el pago bimestral');
                     $(`#pagosbimestralesNivel${nivelId}`).empty();
                     loadPagosBimestrales(nivelId, `#pagosbimestralesNivel${nivelId}`);
                     window.tecToast('Pago bimestral actualizado');
                 })
                 .catch(error => {
                     console.error('Error editing pago bimestral:', error);
-                    window.tecToast('No se pudo actualizar el pago bimestral', 'error');
+                    window.tecToast(error.message || 'No se pudo actualizar el pago bimestral', 'error');
                 });
         })
         .catch(error => console.error('Error fetching pago bimestral:', error));
@@ -204,14 +206,15 @@ $(document).ready(function () {
                 nivel_id: nivelId
             })
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el pago bimestral');
                 window.tecToast('Pago bimestral creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating pago bimestral:', error);
-                window.tecToast('No se pudo crear el pago bimestral', 'error');
+                window.tecToast(error.message || 'No se pudo crear el pago bimestral', 'error');
             });
     }
 
@@ -228,6 +231,7 @@ $(document).ready(function () {
             const fecha_vencimiento = $(fechaVencimientoId).val();
             createPagoBimestral(nivelId, codigo, bimestre, mes, pago_orden, porcentaje_parcialidad, porcentaje_interes, fecha_vencimiento, function () {
                 $(formId)[0].reset();
+                $(`#modalCrearpagosbimestralesNivel${nivelId}`).modal('hide');
                 loadPagosBimestrales(nivelId, '#pagosbimestralesNivel' + nivelId);
             });
         });

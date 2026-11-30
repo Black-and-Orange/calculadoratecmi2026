@@ -5,7 +5,7 @@ function loadPrestamos(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/prestamos/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/prestamos/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -46,15 +46,16 @@ async function deletePrestamos(id, nivelId) {
     fetch(`${API_BASE_URL}/prestamos/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el préstamo');
             $(`#prestamosNivel${nivelId}`).empty();
             loadPrestamos(nivelId, `#prestamosNivel${nivelId}`);
             window.tecToast('Préstamo eliminado');
         })
         .catch(error => {
             console.error('Error deleting préstamo:', error);
-            window.tecToast('No se pudo eliminar el préstamo', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el préstamo', 'error');
         });
 }
 window.deletePrestamos = deletePrestamos;
@@ -74,15 +75,16 @@ function editPrestamos(id, nivelId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ prestamo: parseFloat(valores.prestamo), nivel_id: nivelId })
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el préstamo');
                     $(`#prestamosNivel${nivelId}`).empty();
                     loadPrestamos(nivelId, `#prestamosNivel${nivelId}`);
                     window.tecToast('Préstamo actualizado');
                 })
                 .catch(error => {
                     console.error('Error editing préstamo:', error);
-                    window.tecToast('No se pudo actualizar el préstamo', 'error');
+                    window.tecToast(error.message || 'No se pudo actualizar el préstamo', 'error');
                 });
         })
         .catch(error => console.error('Error fetching préstamo:', error));
@@ -96,14 +98,15 @@ function createPrestamos(nivelId, prestamo, callback) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prestamo: parseFloat(prestamo), nivel_id: nivelId })
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el préstamo');
             window.tecToast('Préstamo creado');
             callback();
         })
         .catch(error => {
             console.error('Error creating préstamo:', error);
-            window.tecToast('No se pudo crear el préstamo', 'error');
+            window.tecToast(error.message || 'No se pudo crear el préstamo', 'error');
         });
 }
 window.createPrestamos = createPrestamos;
@@ -143,6 +146,7 @@ $(document).ready(function () {
             const prestamo = $(prestamoId).val();
             createPrestamos(nivelId, prestamo, function () {
                 $(formId)[0].reset();
+                $(`#modalCrearprestamosNivel${nivelId}`).modal('hide');
                 loadPrestamos(nivelId, '#prestamosNivel' + nivelId);
             });
         });

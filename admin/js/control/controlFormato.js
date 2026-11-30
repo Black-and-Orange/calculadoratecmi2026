@@ -7,7 +7,7 @@ function loadFormatos(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlFormatos}/nivel/${level}`)
+    fetch(`${apiUrlFormatos}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -70,6 +70,7 @@ $(document).ready(function () {
         createFormato(level, descripcion, codigo, function () {
             $(`#formatoNivel${level}Formato`).val('');
             $(`#formatoNivel${level}Codigo`).val('');
+            $(`#modalCrearformatoNivel${level}`).modal('hide');
             loadFormatos(level, '#formatoNivel' + level);
         });
     });
@@ -83,14 +84,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ descripcion: descripcion, codigo: codigo, id_nivel: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el formato');
                 window.tecToast('Formato creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating formato:', error);
-                window.tecToast('No se pudo crear el formato', 'error');
+                window.tecToast(error.message || 'No se pudo crear el formato', 'error');
             });
     }
 });

@@ -7,7 +7,7 @@ function loadMaterias(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlMaterias}/nivel/${level}`)
+    fetch(`${apiUrlMaterias}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -63,6 +63,7 @@ $(document).ready(function () {
         const numeroMaterias = $(`#cargamateriasNivel${level}Materias`).val();
         createMaterias(level, numeroMaterias, function () {
             $(`#cargamateriasNivel${level}Materias`).val('');
+            $(`#modalCrearcargamateriasNivel${level}`).modal('hide');
             loadMaterias(level, '#cargamateriasNivel' + level);
         });
     });
@@ -86,14 +87,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify(bodyData),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron crear las materias');
                 window.tecToast('Materias creadas');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating materias:', error);
-                window.tecToast('No se pudieron crear las materias', 'error');
+                window.tecToast(error.message || 'No se pudieron crear las materias', 'error');
             });
     }
 });
@@ -105,14 +107,15 @@ async function deleteMaterias(id, level) {
     fetch(`${apiUrlMaterias}/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron eliminar las materias');
             loadMaterias(level, '#cargamateriasNivel' + level);
             window.tecToast('Materias eliminadas');
         })
         .catch(error => {
             console.error('Error deleting materias:', error);
-            window.tecToast('No se pudieron eliminar las materias', 'error');
+            window.tecToast(error.message || 'No se pudieron eliminar las materias', 'error');
         });
 }
 
@@ -129,14 +132,15 @@ async function editMaterias(id, currentNumero, level) {
         },
         body: JSON.stringify({ numero: valores.numero }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron actualizar las materias');
             loadMaterias(level, '#cargamateriasNivel' + level);
             window.tecToast('Materias actualizadas');
         })
         .catch(error => {
             console.error('Error editing materias:', error);
-            window.tecToast('No se pudieron actualizar las materias', 'error');
+            window.tecToast(error.message || 'No se pudieron actualizar las materias', 'error');
         });
 }
 

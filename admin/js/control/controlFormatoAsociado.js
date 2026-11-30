@@ -7,7 +7,7 @@ function loadFormatoAsociado(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlFormatosAsociado}/nivel/${level}`)
+    fetch(`${apiUrlFormatosAsociado}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -67,6 +67,7 @@ $(document).ready(function () {
         createFormatoAsociado(level, descripcion, costo, function () {
             $(`#formatoasociadoNivel${level}Formato`).val('');
             $(`#formatoasociadoNivel${level}Costo`).val('');
+            $(`#modalCrearformatoasociadoNivel${level}`).modal('hide');
             loadFormatoAsociado(level, '#formatoasociadoNivel' + level);
         });
     });
@@ -89,14 +90,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ descripcion: descripcion, costo: costo, nivel_id: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el formato asociado');
                 window.tecToast('Formato asociado creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating formato asociado:', error);
-                window.tecToast('No se pudo crear el formato asociado', 'error');
+                window.tecToast(error.message || 'No se pudo crear el formato asociado', 'error');
             });
     }
 });
@@ -108,14 +110,15 @@ async function deleteFormatoAsociado(id_formato_asociado, level) {
     fetch(`${apiUrlFormatosAsociado}/${id_formato_asociado}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el formato asociado');
             loadFormatoAsociado(level, '#formatoasociadoNivel' + level);
             window.tecToast('Formato asociado eliminado');
         })
         .catch(error => {
             console.error('Error deleting formato asociado:', error);
-            window.tecToast('No se pudo eliminar el formato asociado', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el formato asociado', 'error');
         });
 }
 
@@ -133,14 +136,15 @@ async function editFormatoAsociado(id_formato_asociado, currentDescripcion, curr
         },
         body: JSON.stringify({ descripcion: valores.descripcion, costo: valores.costo }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el formato asociado');
             loadFormatoAsociado(level, '#formatoasociadoNivel' + level);
             window.tecToast('Formato asociado actualizado');
         })
         .catch(error => {
             console.error('Error editing formato asociado:', error);
-            window.tecToast('No se pudo actualizar el formato asociado', 'error');
+            window.tecToast(error.message || 'No se pudo actualizar el formato asociado', 'error');
         });
 }
 

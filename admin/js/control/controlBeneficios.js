@@ -7,7 +7,7 @@ function loadBeneficios(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlBeneficios}/nivel/${level}`)
+    fetch(`${apiUrlBeneficios}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -71,6 +71,7 @@ $(document).ready(function () {
             $(`#beneficiosNivel${level}Nombre`).val('');
             $(`#beneficiosNivel${level}Descripcion`).val('');
             $(`#beneficiosNivel${level}Icono`).val('');
+            $(`#modalCrearbeneficiosNivel${level}`).modal('hide');
             loadBeneficios(level, '#beneficiosNivel' + level);
         });
     });
@@ -113,14 +114,15 @@ async function deleteBeneficio(id, level) {
     fetch(`${apiUrlBeneficios}/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el beneficio');
             loadBeneficios(level, '#beneficiosNivel' + level);
             window.tecToast('Beneficio eliminado');
         })
         .catch(error => {
             console.error('Error deleting beneficio:', error);
-            window.tecToast('No se pudo eliminar el beneficio', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el beneficio', 'error');
         });
 }
 
@@ -143,14 +145,15 @@ async function editBeneficio(id, currentName, currentDescription, currentIcon, l
             icono: valores.icono
         }),
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el beneficio');
             loadBeneficios(level, '#beneficiosNivel' + level);
             window.tecToast('Beneficio actualizado');
         })
         .catch(error => {
             console.error('Error editing beneficio:', error);
-            window.tecToast('No se pudo actualizar el beneficio', 'error');
+            window.tecToast(error.message || 'No se pudo actualizar el beneficio', 'error');
         });
 }
 

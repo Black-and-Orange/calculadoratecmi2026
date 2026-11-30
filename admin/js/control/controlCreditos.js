@@ -5,7 +5,7 @@ function loadCreditos(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/creditos/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/creditos/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -46,15 +46,16 @@ async function deleteCreditos(id, nivelId) {
     fetch(`${API_BASE_URL}/creditos/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron eliminar los créditos');
             $(`#cargacreditosNivel${nivelId}`).empty();
             loadCreditos(nivelId, `#cargacreditosNivel${nivelId}`);
             window.tecToast('Créditos eliminados');
         })
         .catch(error => {
             console.error('Error deleting crédito:', error);
-            window.tecToast('No se pudieron eliminar los créditos', 'error');
+            window.tecToast(error.message || 'No se pudieron eliminar los créditos', 'error');
         });
 }
 window.deleteCreditos = deleteCreditos;
@@ -74,15 +75,16 @@ function editCreditos(id, nivelId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ credito: parseInt(valores.credito), id_nivel: nivelId })
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron actualizar los créditos');
                     $(`#cargacreditosNivel${nivelId}`).empty();
                     loadCreditos(nivelId, `#cargacreditosNivel${nivelId}`);
                     window.tecToast('Créditos actualizados');
                 })
                 .catch(error => {
                     console.error('Error editing crédito:', error);
-                    window.tecToast('No se pudieron actualizar los créditos', 'error');
+                    window.tecToast(error.message || 'No se pudieron actualizar los créditos', 'error');
                 });
         })
         .catch(error => console.error('Error fetching crédito:', error));
@@ -96,14 +98,15 @@ function createCreditos(nivelId, numeroCreditos, callback) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ credito: parseInt(numeroCreditos), id_nivel: nivelId })
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudieron crear los créditos');
             window.tecToast('Créditos creados');
             callback();
         })
         .catch(error => {
             console.error('Error creating crédito:', error);
-            window.tecToast('No se pudieron crear los créditos', 'error');
+            window.tecToast(error.message || 'No se pudieron crear los créditos', 'error');
         });
 }
 window.createCreditos = createCreditos;
@@ -137,6 +140,7 @@ $(document).ready(function () {
         const numeroCreditos = $(`#cargacreditosNivel${nivelId}Creditos`).val();
         createCreditos(nivelId, numeroCreditos, function () {
             $(this)[0].reset();
+            $(`#modalCrearcargacreditosNivel${nivelId}`).modal('hide');
             loadCreditos(nivelId, '#cargacreditosNivel' + nivelId);
         }.bind(this));
     });

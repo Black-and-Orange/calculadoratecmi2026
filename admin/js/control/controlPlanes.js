@@ -7,7 +7,7 @@ function loadPlanes(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlPlanes}/nivel/${level}`)
+    fetch(`${apiUrlPlanes}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -70,6 +70,7 @@ $(document).ready(function () {
         createPlanes(level, name, category, function () {
             $(`#programasNivel${level}Name`).val('');
             $(`#programasNivel${level}Type`).val('');
+            $(`#modalCrearprogramasNivel${level}`).modal('hide');
             loadPlanes(level, '#programasNivel' + level);
         });
     });
@@ -83,14 +84,15 @@ $(document).ready(function () {
             },
             body: JSON.stringify({ descripcion: name, tipo_plan: category, id_nivel: level }),
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el plan');
                 window.tecToast('Plan creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating planes:', error);
-                window.tecToast('No se pudo crear el plan', 'error');
+                window.tecToast(error.message || 'No se pudo crear el plan', 'error');
             });
     }
 });

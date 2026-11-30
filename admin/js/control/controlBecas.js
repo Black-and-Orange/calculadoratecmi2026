@@ -7,7 +7,7 @@ function loadBecaVariable(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlBecas}/nivel/${level}`)
+    fetch(`${apiUrlBecas}/nivel/${level}`, { cache: 'no-store' })
         .then(response => {
             if (!response.ok) {
                 throw new Error(`Error en la petición: ${response.status} ${response.statusText}`);
@@ -82,6 +82,7 @@ $(document).ready(function () {
             $(`#becasNivel${level}PorcMaximo`).val('');
             $(`#becasNivel${level}PromMinimo`).val('');
             $(`#becasNivel${level}PromMaximo`).val('');
+            $(`#modalCrearbecasNivel${level}`).modal('hide');
             loadBecaVariable(level, '#becasNivel' + level);
         });
     });

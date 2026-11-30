@@ -5,7 +5,7 @@ function loadApoyosFijos(nivelId, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${API_BASE_URL}/apoyosFijos/nivel/${nivelId}`)
+    fetch(`${API_BASE_URL}/apoyosFijos/nivel/${nivelId}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -46,15 +46,16 @@ async function deleteApoyosFijos(id, nivelId) {
     fetch(`${API_BASE_URL}/apoyosFijos/${id}`, {
         method: 'DELETE',
     })
-        .then(response => response.json())
-        .then(data => {
+        .then(async response => {
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || data.message || 'No se pudo eliminar el apoyo fijo');
             $(`#apoyosfijosNivel${nivelId}`).empty();
             loadApoyosFijos(nivelId, `#apoyosfijosNivel${nivelId}`);
             window.tecToast('Apoyo fijo eliminado');
         })
         .catch(error => {
             console.error('Error deleting apoyo fijo:', error);
-            window.tecToast('No se pudo eliminar el apoyo fijo', 'error');
+            window.tecToast(error.message || 'No se pudo eliminar el apoyo fijo', 'error');
         });
 }
 window.deleteApoyosFijos = deleteApoyosFijos;
@@ -73,15 +74,16 @@ function editApoyosFijos(id, nivelId) {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ valor: parseFloat(valores.valor), nivel_id: nivelId })
             })
-                .then(response => response.json())
-                .then(data => {
+                .then(async response => {
+                    const data = await response.json().catch(() => ({}));
+                    if (!response.ok) throw new Error(data.error || data.message || 'No se pudo actualizar el apoyo fijo');
                     $(`#apoyosfijosNivel${nivelId}`).empty();
                     loadApoyosFijos(nivelId, `#apoyosfijosNivel${nivelId}`);
                     window.tecToast('Apoyo fijo actualizado');
                 })
                 .catch(error => {
                     console.error('Error editing apoyo fijo:', error);
-                    window.tecToast('No se pudo actualizar el apoyo fijo', 'error');
+                    window.tecToast(error.message || 'No se pudo actualizar el apoyo fijo', 'error');
                 });
         })
         .catch(error => console.error('Error fetching apoyo fijo:', error));
@@ -123,14 +125,15 @@ $(document).ready(function () {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ valor: parseFloat(valor), nivel_id: nivelId })
         })
-            .then(response => response.json())
-            .then(data => {
+            .then(async response => {
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || data.message || 'No se pudo crear el apoyo fijo');
                 window.tecToast('Apoyo fijo creado');
                 callback();
             })
             .catch(error => {
                 console.error('Error creating apoyo fijo:', error);
-                window.tecToast('No se pudo crear el apoyo fijo', 'error');
+                window.tecToast(error.message || 'No se pudo crear el apoyo fijo', 'error');
             });
     }
 
@@ -141,6 +144,7 @@ $(document).ready(function () {
             const valor = $(valorId).val();
             createApoyosFijos(nivelId, valor, function () {
                 $(formId)[0].reset();
+                $(`#modalCrearapoyosfijosNivel${nivelId}`).modal('hide');
                 loadApoyosFijos(nivelId, '#apoyosfijosNivel' + nivelId);
             });
         });
