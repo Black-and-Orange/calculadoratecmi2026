@@ -7,7 +7,8 @@ function loadApoyos(level, containerId) {
     const container = $(containerId);
     container.empty();
 
-    fetch(`${apiUrlApoyos}/nivel/${level}`)
+    // cache:'no-store' evita que el navegador sirva una lista vieja tras crear/editar.
+    fetch(`${apiUrlApoyos}/nivel/${level}`, { cache: 'no-store' })
         .then(response => response.json())
         .then(data => {
             if (Array.isArray(data) && data.length > 0) {
@@ -69,6 +70,9 @@ $(document).ready(function () {
         }
         createApoyos(level, porcentaje, function () {
             $(`#apoyosNivel${level}Porcentaje`).val('');
+            // Cerrar el modal para que se vea la tabla ya actualizada (antes
+            // quedaba abierto y el usuario no notaba el refresh -> reintentaba).
+            $(`#modalCrearapoyosNivel${level}`).modal('hide');
             loadApoyos(level, '#apoyosNivel' + level);
         });
     });
